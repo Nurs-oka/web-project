@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Категории</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 0; 
+            padding: 0;
+            background: #f5f5f5; 
+        }
+        .header {
+            background: #8B4513;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+            padding: 20px;
+        }
+        .back-btn { 
+            display: inline-block; 
+            margin-bottom: 20px; 
+            padding: 10px 15px; 
+            background: #666; 
+            color: white; 
+            text-decoration: none; 
+            border-radius: 5px; 
+        }
+        .language-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .language-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .category-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
+            gap: 20px; 
+        }
+        .category-card { 
+            background: white; 
+            border-radius: 10px; 
+            overflow: hidden; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+            text-decoration: none; 
+            color: inherit; 
+            transition: transform 0.2s;
+        }
+        .category-card:hover {
+            transform: translateY(-5px);
+        }
+        .category-card img { 
+            width: 100%; 
+            height: 200px; 
+            object-fit: cover; 
+        }
+        .category-card h3 { 
+            padding: 15px; 
+            margin: 0; 
+            text-align: center; 
+        }
+        .page-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 style="margin: 0; font-size: 1.5em;">☕ Кофейня</h1>
+        <a href="#" id="languageSwitch" class="language-btn">EN</a>
+    </div>
+
+    <div class="container">
+        <div class="page-title">
+            <h1 id="pageTitle">Наше меню</h1>
+            <p id="pageSubtitle">Выберите категорию</p>
+        </div>
+        
+        <div class="category-grid" id="categoriesGrid">
+            <div class="loading">Загрузка категорий...</div>
+        </div>
+    </div>
+
+    <script>
+        // Получаем язык из URL
+        const pathParts = window.location.pathname.split('/');
+        const currentLang = pathParts[2] || 'ru';
+        
+        function updateLanguage(lang) {
+            const translations = {
+                ru: {
+                    title: 'Наше меню',
+                    subtitle: 'Выберите категорию',
+                    switch: 'EN',
+                    loading: 'Загрузка категорий...'
+                },
+                en: {
+                    title: 'Our Menu',
+                    subtitle: 'Choose category',
+                    switch: 'RU',
+                    loading: 'Loading categories...'
+                }
+            };
+            
+            document.getElementById('pageTitle').textContent = translations[lang].title;
+            document.getElementById('pageSubtitle').textContent = translations[lang].subtitle;
+            document.getElementById('languageSwitch').textContent = translations[lang].switch;
+        }
+        
+        // Загружаем категории
+        function loadCategories() {
+            fetch('/api/categories')
+                .then(response => response.json())
+                .then(categories => {
+                    const grid = document.getElementById('categoriesGrid');
+                    
+                    if (categories.length === 0) {
+                        grid.innerHTML = '<div class="loading">Категории не найдены</div>';
+                        return;
+                    }
+                    
+                    grid.innerHTML = categories.map(category => `
+                        <a href="/menu/${currentLang}/category/${category.id}" class="category-card">
+                            <img src="${category.image_url}" alt="${currentLang === 'ru' ? category.name_ru : category.name_en}" loading="lazy">
+                            <h3>${currentLang === 'ru' ? category.name_ru : category.name_en}</h3>
+                        </a>
+                    `).join('');
+                })
+                .catch(error => {
+                    console.error('Error loading categories:', error);
+                    document.getElementById('categoriesGrid').innerHTML = '<div class="loading">Ошибка загрузки</div>';
+                });
+        }
+        
+        // Обработчик переключения языка
+        document.getElementById('languageSwitch').addEventListener('click', function(e) {
+            e.preventDefault();
+            const newLang = currentLang === 'ru' ? 'en' : 'ru';
+            window.location.href = `/menu/${newLang}`;
+        });
+        
+        // Инициализация
+        updateLanguage(currentLang);
+        loadCategories();
+    </script>
+</body>
+</html>
