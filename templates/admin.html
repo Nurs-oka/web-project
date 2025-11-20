@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Админ-панель</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .section { margin-bottom: 40px; padding: 20px; border: 1px solid #ddd; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input, textarea { width: 100%; padding: 8px; margin-bottom: 10px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .delete-btn { background: #dc3545; }
+        .delete-btn:hover { background: #c82333; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Админ-панель меню</h1>
+        
+        <div class="grid">
+            <div class="section">
+                <h2>Добавить категорию</h2>
+                <form id="addCategoryForm">
+                    <input type="text" name="name_ru" placeholder="Название (рус)" required>
+                    <input type="text" name="name_en" placeholder="Название (англ)" required>
+                    <input type="text" name="image_url" placeholder="URL изображения" required>
+                    <button type="submit">Добавить категорию</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>Добавить позицию</h2>
+                <form id="addItemForm">
+                    <select name="category_id" required>
+                        <option value="">Выберите категорию</option>
+                    </select>
+                    <input type="text" name="name_ru" placeholder="Название (рус)" required>
+                    <input type="text" name="name_en" placeholder="Название (англ)" required>
+                    <textarea name="description_ru" placeholder="Описание (рус)"></textarea>
+                    <textarea name="description_en" placeholder="Описание (англ)"></textarea>
+                    <input type="number" step="0.01" name="price" placeholder="Цена" required>
+                    <input type="text" name="image_url" placeholder="URL изображения" required>
+                    <button type="submit">Добавить позицию</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Существующие категории</h2>
+            <div id="categoriesList"></div>
+        </div>
+
+        <div class="section">
+            <h2>Существующие позиции</h2>
+            <div id="itemsList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Загрузка категорий и позиций
+        async function loadData() {
+            // Загрузка категорий 
+            const categories = await fetch('/api/categories').then(r => r.json());
+            const select = document.querySelector('select[name="category_id"]');
+            select.innerHTML = '<option value="">Выберите категорию</option>' +
+                categories.map(cat => `<option value="${cat.id}">${cat.name_ru}</option>`).join('');
+            
+            // Отображение категорий
+            document.getElementById('categoriesList').innerHTML = 
+                categories.map(cat => `
+                    <div style="margin: 10px 0; padding: 10px; border: 1px solid #eee;">
+                        ${cat.name_ru} / ${cat.name_en}
+                        <button onclick="deleteCategory(${cat.id})" class="delete-btn">Удалить</button>
+                    </div>
+                `).join('');
+            
+            // Загрузка позиций
+            const items = await fetch('/api/items').then(r => r.json());
+            document.getElementById('itemsList').innerHTML = 
+                items.map(item => `
+                    <div style="margin: 10px 0; padding: 10px; border: 1px solid #eee;">
+                        <strong>${item.name_ru}</strong> - ${item.price} ⃀
+                        <button onclick="deleteItem(${item.id})" class="delete-btn">Удалить</button>
+                    </div>
+                `).join('');
+        }
+
+        // Добавление категории
+        document.getElementById('addCategoryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            await fetch('/api/categories', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            e.target.reset();
+            loadData();
+        });
+
+        // Добавление позиции
+        document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            data.price = parseFloat(data.price);
+            data.category_id = parseInt(data.category_id);
+            
+            await fetch('/api/items', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            e.target.reset();
+            loadData();
+        });
+
+        // Удаление категории
+        async function deleteCategory(id) {
+            if (confirm('Удалить категорию?')) {
+                await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+                loadData();
+            }
+        }
+
+        // Удаление позиции
+        async function deleteItem(id) {
+            if (confirm('Удалить позицию?')) {
+                await fetch(`/api/items/${id}`, { method: 'DELETE' });
+                loadData();
+            }
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
